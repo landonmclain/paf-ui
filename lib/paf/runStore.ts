@@ -249,10 +249,8 @@ export async function startRun(
       cid,
       prompt,
       {
+        onPlan: hooks.onPlan,
         onTurn: (turn) => {
-          // Live plan rides `plan` frames; surface immediately (sidebar waits
-          // on it), but still throttle the raw turn snapshot.
-          if (turn.plan.length > 0) hooks.onPlan?.(turn.plan);
           latest.turn = turn;
           scheduleFlush();
         },

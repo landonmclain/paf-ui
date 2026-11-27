@@ -3,7 +3,7 @@
 // REST controls + liveness for the paf SSE transport.
 
 import { approvalUrl, conversationApprovalsUrl, PAF_CANCEL_URL, PAF_CONVERSATIONS_URL, PAF_HEALTH_URL, PAF_PROJECTS_URL, PAF_STEER_URL, PAF_UPLOADS_URL, conversationHistoryUrl, conversationPlanUrl, conversationRenameUrl, projectUrl } from "./config";
-import type { Approval, ControlResult, PlanItem } from "./types";
+import type { Approval, ControlResult, PlanSnapshot } from "./types";
 
 export type Conversation = {
   conversation_id: string;
@@ -386,22 +386,22 @@ export async function getHistory(
  * sidebar reflects durable state (multi-turn persistence, reload/restart)
  * with real ids/statuses. Loaded on conversation switch, turn-settle and page
  * refresh; live mid-turn ticks ride the `plan` SSE frames instead.
- * Never throws — returns [] on any failure.
+ * Never throws — returns null on failure so a transient error does not erase the panel.
  */
 export async function getPlan(
   conversationId: string,
   agent?: string,
-): Promise<PlanItem[]> {
+): Promise<PlanSnapshot | null> {
   try {
     const url = `${conversationPlanUrl(conversationId)}${
       agent ? `?agent=${encodeURIComponent(agent)}` : ""
     }`;
     const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) return [];
-    const data = (await res.json()) as { items?: PlanItem[] };
-    return data.items ?? [];
+    if (!res.ok) return null;
+    const data = (await res.json()) as Partial<PlanSnapshot>;
+    return { items: data.items ?? [], goal: data.goal ?? "", note: data.note ?? "" };
   } catch {
-    return [];
+    return null;
   }
 }
 

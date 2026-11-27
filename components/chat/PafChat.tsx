@@ -39,7 +39,7 @@ import {
   PromptInputSubmit,
   PromptInputTextarea,
 } from "@/components/ai-elements/prompt-input";
-import type { Approval, ChatImage, RawEvent, Turn, ToolRecord, PlanItem } from "@/lib/paf";
+import type { Approval, ChatImage, RawEvent, Turn, ToolRecord, PlanSnapshot } from "@/lib/paf";
 import {
   cancel,
   checkHealth,
@@ -382,7 +382,7 @@ function historyTurn(log: HistoryLog): Turn {
     tools: [],
     log: turnLog,
     processes: [],
-    plan: [],
+    plan: null,
     rawEvents: [],
     startedAt: 0,
     done: true,
@@ -543,8 +543,8 @@ type PafChatProps = {
    *  lane by `{agent}:{conversation_id}`, so chat/steer/history must all be
    *  scoped to the same agent or a lane resolves to nothing. */
   agent: string;
-  /** Called with the best-known client-side plan reconstructed from planning tools. */
-  onPlan?: (plan: PlanItem[]) => void;
+  /** Called with the authoritative plan snapshot for the current conversation. */
+  onPlan?: (plan: PlanSnapshot) => void;
 };
 
 export default function PafChat({ conversationId, agent, onPlan }: PafChatProps) {
@@ -635,7 +635,7 @@ export default function PafChat({ conversationId, agent, onPlan }: PafChatProps)
       // reloads — no client re-derivation). Idempotent; cleared on its own
       // if the conversation has no plan.
       const plan = await getPlan(cid, agent);
-      if (alive) onPlanRef.current?.(plan);
+      if (alive && plan) onPlanRef.current?.(plan);
       const msgs = await getHistory(cid, agent);
       if (!alive || msgs.length === 0) return;
       setTranscript((prev) => {
@@ -674,7 +674,7 @@ export default function PafChat({ conversationId, agent, onPlan }: PafChatProps)
           // effect re-fetches the active lane's plan on switch, so skipping a
           // background lane's frames here loses nothing.
           if (conversationIdRef.current !== cid) return;
-          if (plan.length > 0) onPlanRef.current?.(plan);
+          onPlanRef.current?.(plan);
         },
         onEnd: (settled) => {
           // This lane finished while the user is now viewing a DIFFERENT
@@ -695,7 +695,9 @@ export default function PafChat({ conversationId, agent, onPlan }: PafChatProps)
           // written, a kept completed one, or a cleared one) is what the panel
           // shows. This also restores a stored plan that a plan-less turn would
           // otherwise have left looking empty.
-          void getPlan(cid, agent).then((p) => onPlanRef.current?.(p));
+          void getPlan(cid, agent).then((p) => {
+        if (p && conversationIdRef.current === cid) onPlanRef.current?.(p);
+      });
         },
       }, imageIds);
     },
@@ -762,7 +764,7 @@ export default function PafChat({ conversationId, agent, onPlan }: PafChatProps)
     void rejoinRun(agent, cid, {
       onPlan: (plan) => {
         if (conversationIdRef.current !== cid) return;
-        if (plan.length > 0) onPlanRef.current?.(plan);
+        onPlanRef.current?.(plan);
       },
       onPrompt: (p) => {
         if (conversationIdRef.current !== cid) return;
@@ -791,7 +793,9 @@ export default function PafChat({ conversationId, agent, onPlan }: PafChatProps)
             : []),
           { id: `a-${Date.now()}`, role: "assistant", turn: settled },
         ]);
-        void getPlan(cid, agent).then((p) => onPlanRef.current?.(p));
+        void getPlan(cid, agent).then((p) => {
+          if (p && conversationIdRef.current === cid) onPlanRef.current?.(p);
+        });
       },
     }).then(async (result) => {
       if (result === "idle") setRemotePrompt(null);
@@ -801,7 +805,9 @@ export default function PafChat({ conversationId, agent, onPlan }: PafChatProps)
       const msgs = await getHistory(cid, agent);
       if (conversationIdRef.current !== cid || msgs.length === 0) return;
       setTranscript(entriesFromHistory(msgs));
-      void getPlan(cid, agent).then((p) => onPlanRef.current?.(p));
+      void getPlan(cid, agent).then((p) => {
+        if (p && conversationIdRef.current === cid) onPlanRef.current?.(p);
+      });
     });
   }, [agent, cid, selected]);
 

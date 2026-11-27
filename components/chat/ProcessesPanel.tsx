@@ -14,13 +14,13 @@ import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 
 import { VerticalSplit } from "@/components/ui/resizable";
 import { buildPlanTree } from "@/lib/paf";
-import type { PlanItem, ProcessFrame } from "@/lib/paf";
+import type { PlanSnapshot, ProcessFrame } from "@/lib/paf";
 import { PlanPanel } from "./PlanPanel";
 
 type Props = {
   open: boolean;
   agentProcesses: ProcessFrame[];
-  plan: PlanItem[];
+  plan: PlanSnapshot;
 };
 
 function statusBadge(status: string) {
@@ -157,7 +157,7 @@ export function ProcessesPanel({ open, agentProcesses, plan }: Props) {
   if (!open) {
     return <aside className="h-full border-l bg-background/50" aria-hidden />;
   }
-  const planSteps = buildPlanTree(plan).length;
+  const planSteps = buildPlanTree(plan.items).length;
   return (
     <aside className="flex h-full w-full flex-col border-l bg-background/50">
       {/* Agent processes over plans; drag to resize. */}
@@ -184,7 +184,7 @@ export function ProcessesPanel({ open, agentProcesses, plan }: Props) {
               title={`Plans${planSteps > 0 ? ` (${planSteps})` : ""}`}
             />
             <div className="flex-1 overflow-y-auto p-2">
-              <PlanPanel items={plan} />
+              <PlanPanel plan={plan} />
             </div>
           </div>
         }
@@ -194,5 +194,5 @@ export function ProcessesPanel({ open, agentProcesses, plan }: Props) {
 }
 
 export function ProcessesSidebarPlaceholder() {
-  return <ProcessesPanel open agentProcesses={[]} plan={[]} />;
+  return <ProcessesPanel open agentProcesses={[]} plan={{ items: [], goal: "", note: "" }} />;
 }

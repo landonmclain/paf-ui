@@ -69,7 +69,10 @@ export type PlanItem = {
   active_form?: string;
   parent_id?: string | null;
   depends_on?: string[];
+  note?: string;
 };
+
+export type PlanSnapshot = { items: PlanItem[]; goal: string; note: string };
 
 export type ErrorFrame = { kind: "error"; detail: string };
 
@@ -117,7 +120,7 @@ export type ApprovalFrame =
 /** Full-snapshot plan update. The server pushes the
  *  ENTIRE items array on each mutation, so the panel is a direct mirror of
  *  server truth with zero client merge logic. */
-export type PlanFrame = { kind: "plan"; items: PlanItem[] };
+export type PlanFrame = { kind: "plan" } & PlanSnapshot;
 
 /**
  * A recoverable transport/parse glitch (nothing fatal). Logged and skipped so
@@ -192,9 +195,8 @@ export type Turn = {
    *  (named "process" so plan tasks never collide with background
    *  processes). */
   processes: ProcessFrame[];
-  /** The authoritative plan (server truth, via /plan + live `plan` SSE
-   *  frames). Empty array when the conversation has no plan. */
-  plan: PlanItem[];
+  /** Null until a plan frame arrives; an empty snapshot clears the panel. */
+  plan: PlanSnapshot | null;
   /** Raw SSE events, verbatim, in arrival order (live event/status feed). */
   rawEvents: RawEvent[];
   /** Approval requests in this turn (pending and settled), in arrival order.

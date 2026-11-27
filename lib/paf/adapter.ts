@@ -16,7 +16,7 @@ import { approvalFromWire, getPendingApprovals } from "./api";
 import type {
   Approval,
   PafFrame,
-  PlanItem,
+  PlanSnapshot,
   PromptFrame,
   Turn,
   TurnLogEntry,
@@ -33,7 +33,7 @@ export type AdapterHooks = {
   /** Called once, when the lane EOFs / ends (either naturally or with an error). */
   onEnd?: (turn: Turn) => void;
   /** Called when the turn produces plan data (regardless of throttling). */
-  onPlan?: (plan: PlanItem[]) => void;
+  onPlan?: (plan: PlanSnapshot) => void;
   /** A re-attach to a turn this client did not start: the question it answers
    *  (first frame of a rejoin). */
   onPrompt?: (prompt: Pick<PromptFrame, "text" | "images">) => void;
@@ -74,7 +74,7 @@ export async function runTurn(
     tools: [],
     log: [],
     processes: [],
-    plan: [],
+    plan: null,
     rawEvents: [],
     approvals: [],
     startedAt: Date.now(),
@@ -325,7 +325,8 @@ export async function runTurn(
       }
       case "plan": {
         // Server pushes the FULL snapshot per mutation — direct mirror, no merge.
-        turn.plan = frame.items;
+        turn.plan = { items: frame.items, goal: frame.goal, note: frame.note };
+        hooks.onPlan?.(turn.plan);
         break;
       }
       case "warn": {
@@ -377,8 +378,8 @@ export async function runTurn(
           error: String(o.error ?? "tool error"),
         } as PafFrame;
       case "plan": {
-        const items = Array.isArray(o.items) ? (o.items as PlanItem[]) : [];
-        return { kind: "plan", items };
+        const items = Array.isArray(o.items) ? (o.items as PlanSnapshot["items"]) : [];
+        return { kind: "plan", items, goal: String(o.goal ?? ""), note: String(o.note ?? "") };
       }
       case "approval_requested": {
         const { status: _status, ...rest } = approvalFromWire(o);
@@ -535,7 +536,7 @@ export function freshTurn(conversationId: string, prompt: string): Turn {
     tools: [],
     log: [],
     processes: [],
-    plan: [],
+    plan: null,
     rawEvents: [],
     approvals: [],
     startedAt: Date.now(),

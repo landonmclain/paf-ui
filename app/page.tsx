@@ -31,7 +31,7 @@ import type {
   Conversation,
   ConversationPatch,
   ProcessFrame,
-  PlanItem,
+  PlanSnapshot,
   Project,
 } from "@/lib/paf";
 
@@ -98,7 +98,7 @@ export default function Home() {
   const [conversationProcesses, setConversationProcesses] = useState<
     ProcessFrame[]
   >([]);
-  const [plan, setPlan] = useState<PlanItem[]>([]);
+  const [plan, setPlan] = useState<PlanSnapshot>({ items: [], goal: "", note: "" });
   // Projects are global (the user's), not per-agent — loaded once.
   const [projects, setProjects] = useState<Project[]>([]);
   // Shared project editor; `assignTo` optionally assigns a newly created project.
@@ -125,7 +125,7 @@ export default function Home() {
   // conversation's plan under the new lane's header until the async
   // /plan fetch resolves (the "cross-threaded plan" effect).
   useEffect(() => {
-    setPlan([]);
+    setPlan({ items: [], goal: "", note: "" });
   }, [activeConversationId]);
 
   // Switching agents re-scopes everything: the sidebar, the active lane, and the
@@ -138,7 +138,7 @@ export default function Home() {
     setActiveConversationId(null);
     setAgentProcesses([]);
     setConversationProcesses([]);
-    setPlan([]);
+    setPlan({ items: [], goal: "", note: "" });
   }
 
   // Deep links (push notifications): `/?agent=<agent>&c=<conversation_id>`.

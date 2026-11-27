@@ -4,9 +4,9 @@ import { useMemo, useState } from "react";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 
 import { buildPlanTree, isResolved } from "@/lib/paf";
-import type { PlanItem, PlanNode, PlanStatus } from "@/lib/paf";
+import type { PlanItem, PlanNode, PlanSnapshot, PlanStatus } from "@/lib/paf";
 
-type Props = { items: PlanItem[] };
+type Props = { plan: PlanSnapshot };
 
 const statusLabel: Record<PlanStatus, string> = {
   pending: "pending",
@@ -26,7 +26,8 @@ function badgeClass(status: PlanStatus) {
         : "bg-muted text-muted-foreground";
 }
 
-export function PlanPanel({ items }: Props) {
+export function PlanPanel({ plan }: Props) {
+  const { items, goal, note } = plan;
   const tree = useMemo(() => buildPlanTree(items), [items]);
   const byId = useMemo(
     () => new Map(items.map((item) => [item.id, item])),
@@ -45,6 +46,7 @@ export function PlanPanel({ items }: Props) {
 
   return (
     <div className="space-y-2">
+      {goal && <p className="px-1 text-xs font-medium break-words">{goal}</p>}
       {tree.length > 0 && (
         <p className="px-1 text-[11px] text-muted-foreground">
           {completed}/{tree.length} completed
@@ -68,6 +70,7 @@ export function PlanPanel({ items }: Props) {
           ))}
         </ol>
       )}
+      {note && <p className="px-1 text-xs text-muted-foreground whitespace-pre-wrap break-words">{note}</p>}
     </div>
   );
 }
@@ -142,6 +145,9 @@ function PlanStep({ node, depth, byId, collapsed, onToggle }: StepProps) {
             {statusLabel[item.status]}
           </div>
         ))}
+      {item.note && (
+        <div className="mt-1 pl-6 text-xs text-muted-foreground whitespace-pre-wrap break-words">{item.note}</div>
+      )}
       {waitsOn.length > 0 && (
         <div className="mt-0.5 pl-6 text-[10px] text-amber-600">
           waits on: {waitsOn.map((dep) => dep.content).join(", ")}
