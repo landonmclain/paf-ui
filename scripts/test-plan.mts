@@ -16,6 +16,14 @@ const markup = renderToStaticMarkup(React.createElement(PlanPanel, { plan: snaps
 assert.match(markup, /Goal/);
 assert.match(markup, /Shared context/);
 assert.match(markup, /Finding/);
+const blockedMarkup = renderToStaticMarkup(React.createElement(PlanPanel, { plan: {
+  goal: "", note: "", items: [
+    { id: "p", content: "Parent", status: "blocked" },
+    { id: "c", content: "Child", status: "pending", parent_id: "p" },
+  ],
+} }));
+assert.match(blockedMarkup, /blocked by parent/);
+assert.match(blockedMarkup, /top-level tasks completed/);
 const empty: PlanSnapshot = { items: [], goal: "", note: "" };
 const frame = (data: PlanSnapshot) => `event: plan\ndata: ${JSON.stringify(data)}\n\n`;
 globalThis.fetch = async () => new Response(frame(snapshot) + frame(empty), {

@@ -46,10 +46,10 @@ export function PlanPanel({ plan }: Props) {
 
   return (
     <div className="space-y-2">
-      {goal && <p className="px-1 text-xs font-medium break-words">{goal}</p>}
+      {goal && <p className="px-1 text-xs font-medium break-words"><span className="text-muted-foreground">Goal: </span>{goal}</p>}
       {tree.length > 0 && (
         <p className="px-1 text-[11px] text-muted-foreground">
-          {completed}/{tree.length} completed
+          {completed}/{tree.length} top-level tasks completed
         </p>
       )}
       {tree.length === 0 ? (
@@ -70,7 +70,7 @@ export function PlanPanel({ plan }: Props) {
           ))}
         </ol>
       )}
-      {note && <p className="px-1 text-xs text-muted-foreground whitespace-pre-wrap break-words">{note}</p>}
+      {note && <p className="px-1 text-xs text-muted-foreground whitespace-pre-wrap break-words"><span className="font-medium">Plan notes: </span>{note}</p>}
     </div>
   );
 }
@@ -85,6 +85,16 @@ type StepProps = {
 
 function PlanStep({ node, depth, byId, collapsed, onToggle }: StepProps) {
   const { item, children } = node;
+  let ancestor = item.parent_id ? byId.get(item.parent_id) : undefined;
+  const seen = new Set<string>();
+  let blockedByParent = false;
+  while (ancestor && !seen.has(ancestor.id)) {
+    seen.add(ancestor.id);
+    if (ancestor.status === "blocked") { blockedByParent = true; break; }
+    ancestor = ancestor.parent_id ? byId.get(ancestor.parent_id) : undefined;
+  }
+  const inheritedBlock = blockedByParent && (item.status === "pending" || item.status === "in_progress");
+  const displayStatus = inheritedBlock ? "blocked" : item.status;
   const isOpen = !(collapsed[item.id] ?? item.status === "completed");
   const doneChildren = children.filter(
     (child) => child.item.status === "completed",
@@ -95,7 +105,7 @@ function PlanStep({ node, depth, byId, collapsed, onToggle }: StepProps) {
   // Subtasks stay compact: a status line only when it says something the badge
   // does not (a top-level step always gets one).
   const showStatus =
-    depth === 0 || (item.status !== "pending" && item.status !== "completed");
+    depth === 0 || inheritedBlock || (item.status !== "pending" && item.status !== "completed");
 
   return (
     <li
@@ -105,7 +115,7 @@ function PlanStep({ node, depth, byId, collapsed, onToggle }: StepProps) {
     >
       <div className="flex items-start gap-2">
         <span
-          className={`mt-0.5 flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-semibold ${badgeClass(item.status)}`}
+          className={`mt-0.5 flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-semibold ${badgeClass(displayStatus)}`}
         >
           {item.status === "completed" ? "✓" : node.number}
         </span>
@@ -142,7 +152,7 @@ function PlanStep({ node, depth, byId, collapsed, onToggle }: StepProps) {
           </div>
         ) : (
           <div className="mt-1 pl-6 text-[10px] uppercase tracking-wide text-muted-foreground">
-            {statusLabel[item.status]}
+            {inheritedBlock ? "blocked by parent" : statusLabel[item.status]}
           </div>
         ))}
       {item.note && (

@@ -13,7 +13,6 @@ import { useState } from "react";
 import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 
 import { VerticalSplit } from "@/components/ui/resizable";
-import { buildPlanTree } from "@/lib/paf";
 import type { PlanSnapshot, ProcessFrame } from "@/lib/paf";
 import { PlanPanel } from "./PlanPanel";
 
@@ -157,7 +156,6 @@ export function ProcessesPanel({ open, agentProcesses, plan }: Props) {
   if (!open) {
     return <aside className="h-full border-l bg-background/50" aria-hidden />;
   }
-  const planSteps = buildPlanTree(plan.items).length;
   return (
     <aside className="flex h-full w-full flex-col border-l bg-background/50">
       {/* Agent processes over plans; drag to resize. */}
@@ -179,10 +177,7 @@ export function ProcessesPanel({ open, agentProcesses, plan }: Props) {
         }
         bottom={
           <div className="flex min-h-0 flex-1 flex-col">
-            {/* Count top-level steps; subtasks are tallied on their parent. */}
-            <PaneHeader
-              title={`Plans${planSteps > 0 ? ` (${planSteps})` : ""}`}
-            />
+            <PaneHeader title="Plan" />
             <div className="flex-1 overflow-y-auto p-2">
               <PlanPanel plan={plan} />
             </div>
