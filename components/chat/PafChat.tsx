@@ -798,13 +798,20 @@ export default function PafChat({ conversationId, agent, onPlan }: PafChatProps)
         });
       },
     }).then(async (result) => {
-      if (result === "idle") setRemotePrompt(null);
-      // The turn finished while we were away: nothing is left to rejoin, and the
-      // partial view was released, so pull the settled answer from server history.
-      if (result !== "idle" || !wasDisconnected) return;
+      if (result !== "idle") return;
+      setRemotePrompt(null);
+      // Nothing is running, but a turn may have run while this pane wasn't
+      // listening: our own turn finished after its socket dropped, or a notify
+      // turn started and settled while the process feed was reconnecting (its
+      // `turn:` frame is live-only). Pull settled history. Our dropped turn's
+      // partial view was released, so history replaces it; otherwise history
+      // only replaces the transcript when it holds more than is shown.
       const msgs = await getHistory(cid, agent);
       if (conversationIdRef.current !== cid || msgs.length === 0) return;
-      setTranscript(entriesFromHistory(msgs));
+      const settled = entriesFromHistory(msgs);
+      setTranscript((prev) =>
+        wasDisconnected || settled.length > prev.length ? settled : prev,
+      );
       void getPlan(cid, agent).then((p) => {
         if (p && conversationIdRef.current === cid) onPlanRef.current?.(p);
       });
@@ -837,7 +844,10 @@ export default function PafChat({ conversationId, agent, onPlan }: PafChatProps)
   // the completion response streams live instead of only appearing after a
   // refresh. tryRejoin no-ops when the lane is already live (a user turn is
   // streaming), and the rejoin's onEnd appends the settled turn to the
-  // transcript so it stays visible once streaming stops.
+  // transcript so it stays visible once streaming stops. The frame is
+  // live-only, so every (re)connect of the feed rejoins too: one that fired
+  // while the socket was down is then picked up (still running) or read from
+  // history (already settled).
   useEffect(() => {
     if (!selected) return;
     const disconnect = subscribeProcesses({
@@ -845,6 +855,7 @@ export default function PafChat({ conversationId, agent, onPlan }: PafChatProps)
       agent,
       lane: "conversation",
       onTurnStarted: () => tryRejoin(),
+      onOpen: () => tryRejoin(),
     });
     return () => disconnect();
   }, [agent, cid, selected, tryRejoin]);

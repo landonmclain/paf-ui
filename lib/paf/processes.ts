@@ -53,7 +53,9 @@ function baseId(id: string): string {
  * Calls `onProcesses` with a fresh array whenever any row changes (queued ->
  * running -> done|error|skipped). `onTurnStarted` fires when the backend emits a
  * ``turn:`` frame — a detached notify turn started on this lane — so the caller
- * can rejoin and stream it. Returns a disconnect function that closes the
+ * can rejoin and stream it. `onOpen` fires on every (re)connect: `turn:` frames
+ * are live-only, so a caller that must not miss one rechecks the lane there.
+ * Returns a disconnect function that closes the
  * socket and releases the subscription. Calling disconnect twice is a no-op.
  */
 export function subscribeProcesses(opts: {
@@ -62,6 +64,7 @@ export function subscribeProcesses(opts: {
   lane: "agent" | "conversation";
   onProcesses?: (processes: ProcessFrame[]) => void;
   onTurnStarted?: (frame: TurnStartedFrame) => void;
+  onOpen?: () => void;
   onError?: (err: Event) => void;
 }): ProcessesDisconnect {
   const { conversationId, agent, lane, onProcesses = () => {}, onTurnStarted } = opts;
@@ -142,6 +145,8 @@ export function subscribeProcesses(opts: {
     }
     fire();
   });
+
+  es.onopen = () => opts.onOpen?.();
 
   es.onerror = (ev: Event) => {
     // EventSource auto-reconnects on a dropped connection. Surface the error
