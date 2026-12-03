@@ -55,10 +55,10 @@
   "overrides": {
     "katex": "0.18.2",
     "@ts-morph/common": {
-      "minimatch": "11.0.7"
+      "minimatch": "11.0.10"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.7"
+      "minimatch": "11.0.10"
     }
   },
   "engines": {
