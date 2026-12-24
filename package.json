@@ -54,6 +54,9 @@
   },
   "overrides": {
     "katex": "0.18.2",
+    "es-toolkit": "^1.53.1",
+    "parse5": "^8.1.1",
+    "postcss-selector-parser": "^7.1.8",
     "@ts-morph/common": {
       "minimatch": "11.0.10"
     },
