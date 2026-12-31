@@ -54,6 +54,7 @@
   },
   "overrides": {
     "katex": "0.18.2",
+    "js-yaml": "4.3.3",
     "es-toolkit": "^1.53.1",
     "parse5": "^8.1.1",
     "postcss-selector-parser": "^7.1.8",
