@@ -58,10 +58,10 @@
     "parse5": "^8.1.1",
     "postcss-selector-parser": "^7.1.8",
     "@ts-morph/common": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.10"
+      "minimatch": "11.0.25"
     }
   },
   "engines": {
